@@ -1,0 +1,478 @@
+import { useState, useRef } from "react";
+
+const TOPICS = [
+  { n: "Basic ECG", hot: true, cat: "ECG Basics" },
+  { n: "Normal ECG Waves & Intervals", hot: true, cat: "ECG Basics" },
+  { n: "Cardiac Cycle", hot: false, cat: "ECG Basics" },
+  { n: "Conduction System of Heart", hot: true, cat: "ECG Basics" },
+  { n: "Cardiac Action Potential", hot: true, cat: "ECG Basics" },
+  { n: "Einthoven Triangle", hot: true, cat: "ECG Basics" },
+  { n: "Cardiac Axis LAD and RAD", hot: true, cat: "ECG Basics" },
+  { n: "PR Interval", hot: true, cat: "ECG Intervals" },
+  { n: "QT Interval", hot: true, cat: "ECG Intervals" },
+  { n: "QRS Complex", hot: true, cat: "ECG Intervals" },
+  { n: "ST Segment Changes", hot: true, cat: "ECG Intervals" },
+  { n: "U Wave", hot: true, cat: "ECG Intervals" },
+  { n: "Heart Anatomy", hot: true, cat: "Anatomy" },
+  { n: "Cardiac Myocytes", hot: true, cat: "Anatomy" },
+  { n: "Coronary Arteries RCA and LCA", hot: true, cat: "Anatomy" },
+  { n: "Cardiovascular System", hot: false, cat: "Anatomy" },
+  { n: "Cardiac Output", hot: false, cat: "Physiology" },
+  { n: "Atrium Enlargement ECG", hot: false, cat: "ECG Patterns" },
+  { n: "LVH Left Ventricular Hypertrophy", hot: true, cat: "ECG Patterns" },
+  { n: "RVH Right Ventricular Hypertrophy", hot: false, cat: "ECG Patterns" },
+  { n: "LBBB Left Bundle Branch Block", hot: true, cat: "ECG Patterns" },
+  { n: "RBBB Right Bundle Branch Block", hot: true, cat: "ECG Patterns" },
+  { n: "Fascicular Block Hemiblock", hot: false, cat: "ECG Patterns" },
+  { n: "WPW Syndrome", hot: true, cat: "ECG Patterns" },
+  { n: "Myocardial Infarction", hot: true, cat: "Clinical" },
+  { n: "Location of MI Lead Localisation", hot: true, cat: "Clinical" },
+  { n: "Right Ventricular Infarction", hot: false, cat: "Clinical" },
+  { n: "Acute Coronary Syndrome", hot: true, cat: "Clinical" },
+  { n: "Angina Pectoris Stable and Unstable", hot: true, cat: "Clinical" },
+  { n: "Ischaemia ECG Changes", hot: true, cat: "Clinical" },
+  { n: "Rheumatic Heart Disease", hot: true, cat: "Clinical" },
+  { n: "Cardiomyopathy", hot: false, cat: "Clinical" },
+  { n: "Hypertension and ECG", hot: false, cat: "Clinical" },
+  { n: "Atrial Fibrillation", hot: true, cat: "Arrhythmias" },
+  { n: "Atrial Flutter", hot: true, cat: "Arrhythmias" },
+  { n: "SVT PSVT Supraventricular Tachycardia", hot: true, cat: "Arrhythmias" },
+  { n: "AVRT Atrioventricular Re-entry Tachycardia", hot: false, cat: "Arrhythmias" },
+  { n: "PAC Premature Atrial Contraction", hot: true, cat: "Arrhythmias" },
+  { n: "PVC Premature Ventricular Contraction", hot: true, cat: "Arrhythmias" },
+  { n: "Ventricular Tachycardia", hot: true, cat: "Arrhythmias" },
+  { n: "Ventricular Fibrillation", hot: true, cat: "Arrhythmias" },
+  { n: "Brady Arrhythmias", hot: true, cat: "Arrhythmias" },
+  { n: "AV Block 1st 2nd 3rd degree", hot: true, cat: "Arrhythmias" },
+  { n: "Complete Heart Block", hot: true, cat: "Arrhythmias" },
+  { n: "Management of Arrhythmia", hot: false, cat: "Arrhythmias" },
+  { n: "Sinus Rhythm", hot: false, cat: "Arrhythmias" },
+  { n: "Hypokalaemia ECG", hot: true, cat: "Electrolytes" },
+  { n: "Hyperkalaemia ECG", hot: true, cat: "Electrolytes" },
+  { n: "Amiodarone", hot: true, cat: "Drugs" },
+  { n: "Beta Blockers", hot: true, cat: "Drugs" },
+  { n: "Digoxin", hot: true, cat: "Drugs" },
+  { n: "Streptokinase Thrombolytics", hot: false, cat: "Drugs" },
+  { n: "Cardiac Drugs Overview", hot: false, cat: "Drugs" },
+  { n: "Treadmill Test TMT", hot: true, cat: "Procedures" },
+  { n: "Holter Monitoring", hot: true, cat: "Procedures" },
+  { n: "Cardioversion", hot: true, cat: "Procedures" },
+  { n: "Defibrillator", hot: true, cat: "Procedures" },
+  { n: "Temporary Pacemaker", hot: true, cat: "Procedures" },
+  { n: "CPR Cardiopulmonary Resuscitation", hot: true, cat: "Procedures" },
+  { n: "ECG Recording Procedure", hot: true, cat: "Procedures" },
+];
+
+const CATS = ["All","ECG Basics","ECG Intervals","Anatomy","Physiology","ECG Patterns","Clinical","Arrhythmias","Electrolytes","Drugs","Procedures"];
+
+const MARKS_LIST = [
+  { v: 20, label: "20M", color: "#e63946" },
+  { v: 15, label: "15M", color: "#ff6b35" },
+  { v: 10, label: "10M", color: "#f4a261" },
+  { v: 5,  label: "5M",  color: "#2ec4b6" },
+  { v: 2,  label: "2M",  color: "#4895ef" },
+];
+
+const SEC_COLORS = {
+  def:  { h: "rgba(230,57,70,0.2)",  b: "rgba(230,57,70,0.07)",  t: "#ff8080" },
+  pts:  { h: "rgba(72,149,239,0.2)", b: "rgba(72,149,239,0.07)", t: "#7ec8f7" },
+  typ:  { h: "rgba(244,162,97,0.2)", b: "rgba(244,162,97,0.07)", t: "#f4a261" },
+  cmp:  { h: "rgba(46,196,182,0.2)", b: "rgba(46,196,182,0.07)", t: "#2ec4b6" },
+  val:  { h: "rgba(250,204,21,0.2)", b: "rgba(250,204,21,0.07)", t: "#fde047" },
+  sym:  { h: "rgba(168,85,247,0.2)", b: "rgba(168,85,247,0.07)", t: "#c084fc" },
+  cau:  { h: "rgba(249,115,22,0.2)", b: "rgba(249,115,22,0.07)", t: "#fb923c" },
+  ecg:  { h: "rgba(234,179,8,0.2)",  b: "rgba(234,179,8,0.07)",  t: "#fbbf24" },
+  tx:   { h: "rgba(34,197,94,0.2)",  b: "rgba(34,197,94,0.07)",  t: "#4ade80" },
+  diag: { h: "rgba(236,72,153,0.2)", b: "rgba(236,72,153,0.07)", t: "#f472b6" },
+};
+
+function buildPrompt(topic, marks) {
+  const wordCount = { 20: "long detailed", 15: "detailed", 10: "medium", 5: "short", 2: "very short max 75 words" };
+  const sections = {
+    20: "8 sections: Definition, Key Overview, Types/Classification, Components/Anatomy, Normal Values/Duration, Symptoms/Causes, ECG Findings with lead names and measurements, Treatment with drug names and doses",
+    15: "7 sections: Definition, Key Points, Types, Components, ECG Findings with leads, Symptoms/Causes, Treatment",
+    10: "6 sections: Definition, Types/Overview, Causes, Symptoms, ECG Findings with lead names, Treatment",
+    5:  "5 sections: Definition/Drug Class, Types/Uses/Indications, Mechanism/Pathophysiology, Values/Dose/Procedure, Side Effects/Complications",
+    2:  "4 sections with MAXIMUM 75 words total: Definition, Key Features, Values/Mechanism, Clinical Use"
+  };
+
+  return `You are an ECG Technician exam expert for MPMSU board exams at NSCB Medical College Jabalpur India.
+
+Write a ${wordCount[marks]} exam answer for: "${topic}" worth ${marks} marks.
+
+Return ONLY a JSON object. No other text. No markdown. No explanation before or after.
+
+The JSON must have this exact structure:
+{"topic":"${topic}","sections":[{"type":"def","icon":"📋","title":"Definition","bullets":["point 1","point 2"]},{"type":"ecg","icon":"📈","title":"ECG Findings","bullets":["point 1","point 2"]}]}
+
+Rules:
+- sections array must have ${sections[marks]}
+- Each bullet is a short medical fact under 20 words
+- ECG sections must include wave names P QRS T, lead names like V1 V2 II III aVF, and measurements in mm and seconds
+- Treatment sections must include actual drug names and doses
+- type field must be one of: def pts typ cmp val sym cau ecg tx diag
+- icon field must be a single emoji
+- Return ONLY the JSON. Nothing else. No markdown fences.`;
+}
+
+// Very robust JSON extractor
+function extractJSON(text) {
+  if (!text) return null;
+  
+  // Remove markdown fences
+  let cleaned = text.replace(/```json/gi, "").replace(/```/g, "").trim();
+  
+  // Try direct parse first
+  try { return JSON.parse(cleaned); } catch(e) {}
+  
+  // Find first { and last }
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start !== -1 && end !== -1 && end > start) {
+    try { return JSON.parse(cleaned.slice(start, end + 1)); } catch(e) {}
+  }
+  
+  // Try to find JSON array pattern
+  const arrStart = cleaned.indexOf("[");
+  if (arrStart !== -1) {
+    try {
+      // Wrap as object if array is at root
+      const arr = JSON.parse(cleaned.slice(arrStart, cleaned.lastIndexOf("]") + 1));
+      return { topic: "Answer", sections: arr };
+    } catch(e) {}
+  }
+  
+  return null;
+}
+
+// Build fallback if JSON fails completely
+function buildFallback(text, topic, marks) {
+  const lines = text.split("\n").filter(l => l.trim().length > 10);
+  const sections = [];
+  let current = null;
+  
+  const sectionMap = [
+    { k: ["definition","def","परिभाषा"], type: "def", icon: "📋", title: "Definition" },
+    { k: ["ecg","finding","changes","leads","wave"], type: "ecg", icon: "📈", title: "ECG Findings" },
+    { k: ["treatment","manage","drug","therapy","चिकित्सा"], type: "tx", icon: "💊", title: "Treatment" },
+    { k: ["symptom","sign","complaint","लक्षण"], type: "sym", icon: "🩺", title: "Symptoms" },
+    { k: ["cause","etiology","reason","कारण"], type: "cau", icon: "⚠️", title: "Causes" },
+    { k: ["type","classif","kind","प्रकार"], type: "typ", icon: "📊", title: "Types" },
+  ];
+  
+  for (const line of lines) {
+    const low = line.toLowerCase();
+    const matched = sectionMap.find(s => s.k.some(k => low.includes(k)));
+    if (matched && line.length < 60) {
+      if (current) sections.push(current);
+      current = { type: matched.type, icon: matched.icon, title: matched.title, bullets: [] };
+    } else if (current) {
+      const clean = line.replace(/^[-•*\d.)\s]+/, "").trim();
+      if (clean.length > 5) current.bullets.push(clean);
+    } else {
+      if (!current) current = { type: "pts", icon: "📌", title: "Key Points", bullets: [] };
+      const clean = line.replace(/^[-•*\d.)\s]+/, "").trim();
+      if (clean.length > 5) current.bullets.push(clean);
+    }
+  }
+  if (current && current.bullets.length > 0) sections.push(current);
+  
+  return { topic, sections: sections.length > 0 ? sections : [{ type: "pts", icon: "📌", title: "Answer", bullets: lines.slice(0, 8).map(l => l.replace(/^[-•*\d.)\s]+/, "").trim()).filter(l => l.length > 5) }] };
+}
+
+function SectionBlock({ sec }) {
+  const s = SEC_COLORS[sec.type] || SEC_COLORS.pts;
+  return (
+    <div style={{ marginBottom: 8, borderRadius: 8, overflow: "hidden", border: `1px solid ${s.h}` }}>
+      <div style={{ background: s.h, padding: "7px 12px", fontFamily: "monospace", fontSize: 11, fontWeight: 700, color: s.t, textTransform: "uppercase", letterSpacing: 1 }}>
+        {sec.icon} {sec.title}
+      </div>
+      <div style={{ background: s.b, padding: "10px 14px" }}>
+        <ul style={{ paddingLeft: 16, margin: 0 }}>
+          {(sec.bullets || []).map((b, i) => (
+            <li key={i} style={{ marginBottom: 5, fontSize: 13, lineHeight: 1.7, color: "#dce6f5" }}
+              dangerouslySetInnerHTML={{ __html: String(b).replace(/\*\*(.+?)\*\*/g, '<strong style="color:#fff">$1</strong>') }}
+            />
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function ECGAnim() {
+  return (
+    <div style={{ textAlign: "center", padding: "30px 0 16px" }}>
+      <svg viewBox="0 0 220 40" style={{ width: 220, height: 40 }}>
+        <style>{`.ep{stroke:#2ec4b6;stroke-width:2.5;fill:none;stroke-dasharray:600;animation:ep 1.8s ease-in-out infinite}@keyframes ep{0%{stroke-dashoffset:600}60%{stroke-dashoffset:0}100%{stroke-dashoffset:-600}}`}</style>
+        <path className="ep" d="M0,20 L45,20 L54,20 L60,4 L66,38 L72,12 L78,20 L120,20 L129,20 L135,4 L141,38 L147,12 L153,20 L220,20"/>
+      </svg>
+      <div style={{ color: "#4e6080", fontFamily: "monospace", fontSize: 12, marginTop: 8 }}>Generating answer...</div>
+    </div>
+  );
+}
+
+export default function App() {
+  const [query, setQuery] = useState("");
+  const [marks, setMarks] = useState(10);
+  const [cat, setCat] = useState("All");
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
+  const [history, setHistory] = useState([]);
+  const ansRef = useRef(null);
+
+  const filtered = TOPICS.filter(t => cat === "All" || t.cat === cat);
+  const marksColor = MARKS_LIST.find(m => m.v === marks)?.color || "#f4a261";
+
+  async function generate(topicOverride, attempt = 0) {
+    const topic = (topicOverride || query).trim();
+    if (!topic) return;
+    setQuery(topic);
+    setLoading(true);
+    setData(null);
+    setError("");
+    setTimeout(() => ansRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 200);
+
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1500,
+          messages: [{
+            role: "user",
+            content: buildPrompt(topic, marks)
+          }]
+        })
+      });
+
+      if (!res.ok) throw new Error(`API error: ${res.status}`);
+      
+      const apiData = await res.json();
+      
+      if (apiData.error) throw new Error(apiData.error.message || "API returned error");
+      
+      const rawText = (apiData.content || []).map(c => c.text || "").join("");
+      
+      if (!rawText) throw new Error("Empty response from AI");
+
+      // Try robust JSON extraction
+      let parsed = extractJSON(rawText);
+      
+      // If JSON fails, build from raw text
+      if (!parsed || !parsed.sections || parsed.sections.length === 0) {
+        parsed = buildFallback(rawText, topic, marks);
+      }
+
+      // Validate sections exist
+      if (!parsed.sections || parsed.sections.length === 0) {
+        throw new Error("No content returned. Please try again.");
+      }
+
+      setData({ ...parsed, topic, marks });
+      setHistory(prev => [topic, ...prev.filter(h => h !== topic)].slice(0, 8));
+      setRetryCount(0);
+
+    } catch (e) {
+      console.error("Error:", e);
+      // Auto retry once
+      if (attempt === 0) {
+        setTimeout(() => generate(topic, 1), 1000);
+        return;
+      }
+      setError(e.message || "Something went wrong. Please try again.");
+    }
+    setLoading(false);
+  }
+
+  const writingGuide = {
+    20: { c: "rgba(230,57,70,0.1)", b: "rgba(230,57,70,0.3)", t: "#ff8080", msg: "Write ALL 8 sections with headings · Draw labelled diagram · 2+ full pages · ECG values mandatory" },
+    15: { c: "rgba(255,107,53,0.1)", b: "rgba(255,107,53,0.3)", t: "#ff9a7a", msg: "7 sections · 1.5 pages · Diagram where asked · Specific ECG values required" },
+    10: { c: "rgba(244,162,97,0.1)", b: "rgba(244,162,97,0.3)", t: "#f4a261", msg: "6 sections · 1 full page · ECG + Treatment must have specific values" },
+    5:  { c: "rgba(46,196,182,0.1)", b: "rgba(46,196,182,0.3)", t: "#2ec4b6", msg: "5 points = 1 mark each · Half page · Def → Uses → Mechanism → Values → Side effects" },
+    2:  { c: "rgba(72,149,239,0.1)", b: "rgba(72,149,239,0.3)", t: "#4895ef", msg: "MAX 75 WORDS TOTAL · Definition + 4 crisp bullets · Do NOT exceed this limit" },
+  }[marks];
+
+  return (
+    <div style={{ background: "#060b16", minHeight: "100vh", color: "#dce6f5", fontFamily: "system-ui, sans-serif", maxWidth: 480, margin: "0 auto" }}>
+
+      {/* HEADER */}
+      <div style={{ background: "linear-gradient(150deg,#07101e,#0c1930)", borderBottom: "2px solid #e63946", padding: "18px 14px 14px", textAlign: "center" }}>
+        <div style={{ background: "#e63946", color: "#fff", fontFamily: "monospace", fontSize: 9, letterSpacing: 2, padding: "3px 10px", borderRadius: 2, marginBottom: 8, display: "inline-block", textTransform: "uppercase" }}>
+          NSCB Medical College · ECG Technician · MPMSU
+        </div>
+        <h1 style={{ fontFamily: "Georgia, serif", fontSize: 22, fontWeight: 700, color: "#eef4ff", margin: 0 }}>
+          ECG Exam <span style={{ color: "#e63946" }}>AI Answer Generator</span>
+        </h1>
+        <p style={{ marginTop: 5, fontSize: 11, color: "#4e6080", fontFamily: "monospace" }}>
+          60 topics · Marks-structured · Tap topic → select marks → generate
+        </p>
+      </div>
+
+      {/* CATEGORY TABS */}
+      <div style={{ overflowX: "auto", background: "#0b1220", borderBottom: "1px solid #1a2a40", padding: "8px 12px" }}>
+        <div style={{ display: "flex", gap: 5, minWidth: "max-content" }}>
+          {CATS.map(c => (
+            <button key={c} onClick={() => setCat(c)}
+              style={{ padding: "4px 10px", borderRadius: 16, fontFamily: "monospace", fontSize: 10, fontWeight: 700, border: `1px solid ${cat===c?"#4895ef":"#1a2a40"}`, background: cat===c?"rgba(72,149,239,0.15)":"#101828", color: cat===c?"#4895ef":"#4e6080", cursor: "pointer", whiteSpace: "nowrap" }}>
+              {c}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* TOPIC PILLS */}
+      <div style={{ padding: "10px 12px 6px" }}>
+        <div style={{ fontFamily: "monospace", fontSize: 10, color: "#4e6080", letterSpacing: 2, marginBottom: 7, textTransform: "uppercase" }}>📋 Tap topic to select</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 5, maxHeight: 145, overflowY: "auto" }}>
+          {filtered.map(t => (
+            <button key={t.n} onClick={() => setQuery(t.n)}
+              style={{ padding: "4px 10px", borderRadius: 18, fontSize: 11, border: `1px solid ${query===t.n?"#4895ef":t.hot?"rgba(230,57,70,0.35)":"#1a2a40"}`, background: query===t.n?"rgba(72,149,239,0.18)":t.hot?"rgba(230,57,70,0.07)":"#141f30", color: query===t.n?"#4895ef":t.hot?"#ff8080":"#dce6f5", cursor: "pointer" }}>
+              {t.hot?"🔥 ":""}{t.n}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* MARKS */}
+      <div style={{ display: "flex", gap: 7, padding: "9px 12px", background: "#0b1220", borderTop: "1px solid #1a2a40", borderBottom: "1px solid #1a2a40", flexWrap: "wrap", alignItems: "center" }}>
+        <span style={{ fontFamily: "monospace", fontSize: 10, color: "#4e6080" }}>Marks:</span>
+        {MARKS_LIST.map(m => (
+          <button key={m.v} onClick={() => setMarks(m.v)}
+            style={{ padding: "5px 13px", borderRadius: 18, fontFamily: "monospace", fontSize: 11, fontWeight: 700, border: `2px solid ${marks===m.v?m.color:"#1a2a40"}`, background: marks===m.v?`${m.color}22`:"#101828", color: marks===m.v?m.color:"#4e6080", cursor: "pointer" }}>
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      {/* SEARCH */}
+      <div style={{ display: "flex", gap: 8, padding: "11px 12px" }}>
+        <input value={query} onChange={e => setQuery(e.target.value)}
+          onKeyDown={e => e.key==="Enter" && generate()}
+          placeholder="Type or tap any topic above..."
+          style={{ flex: 1, background: "#101828", border: `1px solid ${query?marksColor+"66":"#1a2a40"}`, borderRadius: 8, padding: "11px 12px", color: "#eef4ff", fontSize: 14, outline: "none" }} />
+        <button onClick={() => generate()} disabled={loading || !query.trim()}
+          style={{ background: loading||!query.trim()?"#1a2a40":"#e63946", color: loading||!query.trim()?"#4e6080":"#fff", border: "none", borderRadius: 8, padding: "11px 16px", fontWeight: 700, fontSize: 13, cursor: loading||!query.trim()?"not-allowed":"pointer", whiteSpace: "nowrap" }}>
+          {loading ? "⏳" : "Generate ⚡"}
+        </button>
+      </div>
+
+      {/* HISTORY */}
+      {history.length > 0 && (
+        <div style={{ padding: "0 12px 8px" }}>
+          <div style={{ fontFamily: "monospace", fontSize: 10, color: "#4e6080", marginBottom: 5, textTransform: "uppercase", letterSpacing: 2 }}>Recent</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+            {history.map(h => (
+              <button key={h} onClick={() => generate(h)}
+                style={{ padding: "3px 10px", borderRadius: 12, fontSize: 11, border: "1px solid #1a2a40", background: "#141f30", color: "#4e6080", cursor: "pointer" }}>
+                ↩ {h}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ANSWER AREA */}
+      <div ref={ansRef} style={{ padding: "0 12px 28px" }}>
+
+        {loading && <ECGAnim />}
+
+        {error && !loading && (
+          <div style={{ background: "rgba(230,57,70,0.08)", border: "1px solid rgba(230,57,70,0.25)", borderRadius: 10, padding: 16, textAlign: "center", color: "#ff8080", fontSize: 13 }}>
+            ⚠️ {error}
+            <br />
+            <button onClick={() => generate()}
+              style={{ marginTop: 10, background: "rgba(230,57,70,0.15)", border: "1px solid rgba(230,57,70,0.3)", color: "#ff8080", borderRadius: 6, padding: "6px 16px", cursor: "pointer", fontSize: 12, fontWeight: 700 }}>
+              🔄 Try Again
+            </button>
+          </div>
+        )}
+
+        {data && !loading && (
+          <div style={{ background: "#101828", border: "1px solid #1a2a40", borderRadius: 12, overflow: "hidden" }}>
+
+            {/* Answer Header */}
+            <div style={{ background: "linear-gradient(135deg,#0d1b35,#111827)", padding: "14px 16px", borderBottom: "1px solid #1a2a40", display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+              <div style={{ fontFamily: "Georgia,serif", fontSize: 15, fontWeight: 700, color: "#eef4ff", flex: 1 }}>{data.topic}</div>
+              <div style={{ background: marksColor, color: marks===10||marks===5?"#0a0e1a":"#fff", fontFamily: "monospace", fontSize: 11, padding: "3px 10px", borderRadius: 4, fontWeight: 700, flexShrink: 0 }}>
+                {marks} Marks
+              </div>
+            </div>
+
+            {/* Marks Distribution Table — for 10M+ */}
+            {marks >= 10 && (
+              <div style={{ padding: "12px 16px 4px" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+                  <thead>
+                    <tr>
+                      {["Section","Key Point","Pts"].map(h => (
+                        <th key={h} style={{ background: "rgba(72,149,239,0.1)", color: "#4895ef", fontFamily: "monospace", fontSize: 10, padding: "5px 8px", textAlign: "left", borderBottom: "1px solid #1a2a40" }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.sections.map((sec, i) => {
+                      const ptsEach = Math.floor(marks / data.sections.length);
+                      const rem = marks % data.sections.length;
+                      const pts = ptsEach + (i < rem ? 1 : 0);
+                      return (
+                        <tr key={i}>
+                          <td style={{ padding: "6px 8px", borderBottom: "1px solid rgba(255,255,255,0.03)", color: "#4e6080", fontFamily: "monospace", fontSize: 10, whiteSpace: "nowrap" }}>{sec.icon} {sec.title}</td>
+                          <td style={{ padding: "6px 8px", borderBottom: "1px solid rgba(255,255,255,0.03)", fontSize: 12, color: "#dce6f5" }}>{(sec.bullets||["—"])[0]?.slice(0,55)}{(sec.bullets||[""])[0]?.length>55?"…":""}</td>
+                          <td style={{ padding: "6px 8px", borderBottom: "1px solid rgba(255,255,255,0.03)", color: "#f4a261", fontFamily: "monospace", fontWeight: 700, textAlign: "center" }}>{pts}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Sections */}
+            <div style={{ padding: "10px 16px 4px" }}>
+              {data.sections.map((sec, i) => <SectionBlock key={i} sec={sec} />)}
+            </div>
+
+            {/* Writing Guide */}
+            <div style={{ margin: "4px 16px 12px", background: writingGuide.c, border: `1px solid ${writingGuide.b}`, borderRadius: 8, padding: "9px 12px", fontSize: 12, color: writingGuide.t }}>
+              <strong>📝 {marks}M Writing Guide:</strong> {writingGuide.msg}
+            </div>
+
+            {/* Try other marks */}
+            <div style={{ padding: "0 16px 14px", display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+              <span style={{ fontSize: 11, color: "#4e6080", fontFamily: "monospace" }}>Same topic as:</span>
+              {MARKS_LIST.filter(m => m.v !== marks).map(m => (
+                <button key={m.v}
+                  onClick={() => { setMarks(m.v); setTimeout(() => generate(data.topic), 80); }}
+                  style={{ padding: "3px 10px", borderRadius: 12, fontSize: 11, border: `1px solid ${m.color}55`, background: `${m.color}11`, color: m.color, cursor: "pointer", fontFamily: "monospace", fontWeight: 700 }}>
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
+          </div>
+        )}
+
+        {/* Empty state */}
+        {!loading && !data && !error && (
+          <div style={{ textAlign: "center", padding: "36px 20px", color: "#4e6080" }}>
+            <div style={{ fontSize: 42, marginBottom: 12 }}>💓</div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "#dce6f5", marginBottom: 6, fontFamily: "Georgia,serif" }}>Select a topic and generate</div>
+            <div style={{ fontSize: 12, fontFamily: "monospace" }}>Tap any 🔥 topic · Choose marks · Hit Generate</div>
+          </div>
+        )}
+
+      </div>
+
+      <div style={{ textAlign: "center", padding: 16, fontFamily: "monospace", fontSize: 10, color: "#4e6080", borderTop: "1px solid #1a2a40" }}>
+        <strong style={{ color: "#e63946" }}>ECG Technician AI Study App</strong> · NSCB Medical College Jabalpur · MPMSU
+      </div>
+
+    </div>
+  );
+}
+Initial commit - ECG Learning Hub v1
+
